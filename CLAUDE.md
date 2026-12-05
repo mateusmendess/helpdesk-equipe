@@ -36,6 +36,14 @@ VERIFICACAO LOCAL
 - So do que o PR muda, sem refazer telas intocadas. Suba o app local com banco temporario. Para telas, use o Chrome (se a extensao nao estiver conectada, use Chrome headless local sem instalar dependencia) e meça contraste/comportamento com valores reais, nao a olho.
 - Pare servidores e apague arquivos e perfis temporarios que voce criou.
 
+NAVEGADOR DE VERIFICACAO
+- Para conferir telas, use sempre o Chromium (o motor do Chrome e do Edge), controlado pelo Playwright. E o padrao do projeto, reavaliavel. Isso e verificacao local, nao teste versionado (testes de navegador do repositorio seguem a Parte 6 do modelo e so entram quando o pedido mandar).
+- Firefox ou WebKit so se o pedido mandar de forma explicita.
+- Se o Chromium ou o Playwright nao estiverem instalados, instale numa pasta temporaria fora do projeto. O pacote do Playwright (pip ou npm) nao traz navegadores: instale so o Chromium com "playwright install chromium" (sem argumento ele baixa Chromium, Firefox e WebKit). Nada disso entra no repositorio, no package.json, no requirements.txt nem no PR.
+- No RELATORIO.md, informe o navegador e a versao usados. Se nao for o Chromium, avise em DIVERGENCIAS.
+- O Chromium cobre o Chrome e o Edge pelo motor, mas nao cobre extensoes nem detalhes do navegador real. A checagem final nos navegadores reais do dono e opcional e manual, depois do merge.
+- Checagem final de navegadores antes da entrega: se o dono pedir, o pedido manda de forma explicita uma passada em Firefox e WebKit (nas telas e larguras que o pedido listar), e as diferencas viram pedido de ajuste. O WebKit do Playwright usa o motor do Safari, mas nao e o Safari de verdade; se o publico usa iPhone ou Mac, vale testar num aparelho real.
+
 ECONOMIA DE LIMITE (o Mateus usa plano com limite de uso; gaste pouco sem perder qualidade)
 - Execute no modelo que o Mateus selecionou e registre no RELATORIO.md uma linha: "Modelo usado / foi suficiente?" (com o motivo, se nao foi).
 - Se a tarefa se mostrar mais dificil que o previsto (dois fracassos no mesmo ponto, ou escopo muito maior que o pedido), PARE e escreva no RELATORIO.md: "Sugiro subir para <modelo/esforco>: <motivo>". Nao continue tentando e queimando limite.
