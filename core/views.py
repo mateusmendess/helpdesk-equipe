@@ -1,6 +1,7 @@
 import logging
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -12,13 +13,41 @@ from fila.regras import (
     TROCOU,
     VEZ,
     ausencias_de_hoje,
+    dividas_por_pessoa,
+    nome_de_exibicao,
     rodada_atual,
-    saldos_devendo,
     situacao_da_fila,
 )
 from fila.views import descrever
 
 logger = logging.getLogger("core.csrf")
+
+
+def _textos_das_dividas(dividas, eu):
+    """{devedor_id: "deve 1 a Ana e 1 a Diego"} a partir de dividas_por_pessoa().
+
+    Credores na ordem da fila (quem nao esta na fila vai no fim, por nome); o
+    nome de quem esta vendo a tela vira "voce". Os nomes vem de UMA consulta.
+    """
+    ids = {credor for lista in dividas.values() for credor, _ in lista}
+    pessoas = get_user_model().objects.in_bulk(ids)
+
+    def ordem(item):
+        pessoa = pessoas[item[0]]
+        return (pessoa.ordem is None, pessoa.ordem or 0, nome_de_exibicao(pessoa))
+
+    textos = {}
+    for devedor, lista in dividas.items():
+        partes = [
+            f"{n} a {'você' if credor == eu.pk else nome_de_exibicao(pessoas[credor])}"
+            for credor, n in sorted(lista, key=ordem)
+        ]
+        textos[devedor] = "deve " + (
+            partes[0]
+            if len(partes) == 1
+            else ", ".join(partes[:-1]) + " e " + partes[-1]
+        )
+    return textos
 
 
 @require_safe
@@ -38,7 +67,7 @@ def home(request):
     # ja trocou conta mesmo se ausente. Pulado e ausente nao contam.
     presentes = sum(1 for p in posicoes if p.estado in (TROCOU, VEZ, AGUARDANDO))
     trocaram = sum(1 for p in posicoes if p.estado == TROCOU)
-    saldos = saldos_devendo()
+    dividas = _textos_das_dividas(dividas_por_pessoa(), request.user)
     ultima = (
         Troca.objects.select_related("titular", "executor")
         .order_by("-data_hora", "-id")
@@ -47,10 +76,11 @@ def home(request):
     contexto = {
         "rodada": rodada,
         "posicoes": posicoes,
-        # Cada pessoa da fila com quanto deve (0 = nao mostra a marca) e, se
-        # ausente, ate quando (None = em aberto).
+        # Cada pessoa da fila com a marca de quem ela deve ("" = nao mostra) e,
+        # se ausente, ate quando (None = em aberto).
         "linhas": [
-            (p, saldos.get(p.usuario.pk, 0), ausencias.get(p.usuario)) for p in posicoes
+            (p, dividas.get(p.usuario.pk, ""), ausencias.get(p.usuario))
+            for p in posicoes
         ],
         "vez": vez,
         "presentes": presentes,

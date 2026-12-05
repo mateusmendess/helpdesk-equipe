@@ -46,7 +46,7 @@ A tela inicial do /admin/ tem três blocos, nesta ordem: **Galão de água** (Tr
 - **Histórico completo:** cada troca vira um registro. Nada se perde quando a rodada vira.
 - **Botão "Troquei o galão":** aparece na tela inicial quando há vez. No formulário "Registrar troca", o titular é sempre a pessoa da vez (calculada no servidor na hora de gravar); quem registra diz se foi a própria pessoa ou outra. **Só quem está na fila** (ativo e com `ordem`) pode ser quem trocou (executor), na tela e na regra do servidor (`registrar_troca`): o chefe, ou quem foi tirado da fila, não aparece na lista e não vê "Fui eu" (a tela mostra só "Foi outra pessoa"); ele registra apenas trocas de outras pessoas. O admin do Django continua aceitando qualquer pessoa ativa. Se a vez mudou enquanto a pessoa preenchia, nada é gravado.
 - **Correções pelo admin:** o admin corrige só quem trocou (executor) e a observação; titular, rodada, data e quem registrou não mudam. Apagar só vale para a troca da rodada atual, ou para a da última rodada fechada quando a atual ainda está vazia; nesse caso a rodada vazia é apagada e a anterior é reaberta.
-- **Última troca e histórico:** a tela inicial mostra a última troca e a marca "devendo N" ao lado do nome; a tela "Histórico de trocas" lista tudo, da mais recente para a mais antiga, 30 por página.
+- **Última troca e histórico:** a tela inicial mostra a última troca e, ao lado do nome de quem deve, a marca "deve 1 a Ana" (ver seção 4); a tela "Histórico de trocas" lista tudo, da mais recente para a mais antiga, 30 por página.
 - **Sem notificação** por enquanto: o sistema não envia e-mail; os avisos à equipe (por exemplo, de uma troca de sábado) são feitos pelas pessoas.
 
 ### Escala de sábado (app `escala`)
@@ -58,12 +58,14 @@ A tela inicial do /admin/ tem três blocos, nesta ordem: **Galão de água** (Tr
 - **Sábado sem escala** (feriado, imprevisto ou outro): cadastrado pelo admin. Com "passar para o próximo" marcado, quem estava na vez vai para o sábado seguinte (nada se gasta); desmarcado, a vez é gasta (ausentes são pulados) e ninguém trabalha. A mesma data não pode ser "sem escala" e "com 2 pessoas" ao mesmo tempo.
 - **O sábado termina às 17h** (fuso America/Sao_Paulo). Só dá para cadastrar sábado que ainda não terminou.
 - **Sábados passados são congelados:** ao abrir a escala (ou pelo comando `python manage.py congelar_escala`), cada sábado que terminou é gravado, com quem foi escalado e quem foi pulado, e nunca mais muda, mesmo que as ausências ou a fila mudem depois. Depois do primeiro sábado congelado, o início e o primeiro da fila ficam travados. Quem aparece em sábado gravado (escalado ou pulado) ou em troca de sábado **não pode ser apagado**: desative em vez de apagar.
-- **Trocas de sábado:** duas pessoas trocam turnos de sábados diferentes (A fica com o turno de B e B com o de A); a fila **não** muda. O membro só registra troca em que participa, só do tipo "combinada" e só de sábados que ainda não chegaram; o admin registra qualquer par (na tela, os campos se chamam "Primeiro sábado" e "Segundo sábado" e as opções vêm em grupos: "Meus sábados" e "Outras pessoas", na ordem certa para cada campo), inclusive "emergência" e os últimos sábados já gravados. O sistema recusa: sábado sem escala, turno sem ninguém, escala que mudou enquanto a pessoa preenchia, alguém duas vezes no mesmo sábado e alguém ausente na data.
+- **Trocas de sábado:** duas pessoas trocam turnos de sábados diferentes (A fica com o turno de B e B com o de A); a fila **não** muda. O membro só registra troca em que participa, só do tipo "combinada" e só de sábados que ainda não chegaram; o admin registra qualquer par (na tela, os campos se chamam "Primeiro sábado" e "Segundo sábado" e as opções vêm em grupos: "Meus sábados" e "Outras pessoas", na ordem certa para cada campo; os sábados que já passaram ficam num terceiro grupo, "Já passaram", no fim da lista), inclusive "emergência" e os últimos sábados já gravados. O sistema recusa: sábado sem escala, turno sem ninguém, escala que mudou enquanto a pessoa preenchia, alguém duas vezes no mesmo sábado e alguém ausente na data.
 - **Desfazer troca:** o admin sempre; o membro, se participa, até a véspera do primeiro sábado da troca. Antes é preciso desfazer a troca mais recente que mexe nos mesmos turnos. A troca nunca é apagada: fica no histórico como desfeita, com quem desfez e quando. Situação: ativa, feita (as duas datas já terminaram) ou desfeita.
 - **Telas:** `/escala/` (o próximo sábado em destaque e mais 6), `/escala/proximos/` (previsão dos próximos 26 sábados), `/escala/trocar/`, `/escala/trocas/` (trocas ativas e histórico, 30 por página) e `/escala/regras/` (as regras da planilha: o sistema aplica as de fila, data e troca; as demais valem como combinado da equipe).
 
 ### Login e acesso
 
+- **Sessão:** dura 14 dias e é renovada a cada uso (`SESSION_SAVE_EVERY_REQUEST`): quem usa o site toda semana não precisa entrar de novo; 14 dias sem abrir derrubam o login. Visita sem login (página pública, `/saude/`) não cria sessão.
+- **Clique único:** um script pequeno no fim de `base.html` desativa o botão depois do primeiro envio de qualquer formulário POST e cancela um segundo envio (evita "página desatualizada" por clique duplo). Sem JavaScript o formulário funciona igual.
 - **Entrar:** `/entrar/` tem um campo só, "E-mail ou matrícula", e a senha. Se o texto (sem espaços nas pontas) tem só dígitos, é buscado como matrícula (texto exato: "0123" e "123" são diferentes); senão, como e-mail (sem diferença entre maiúsculas e minúsculas). O `/admin/login/` usa o mesmo campo e a mesma mensagem.
 - **Matrícula:** opcional, só dígitos, guardada como texto, única por pessoa. Quem ainda não tem matrícula entra pelo e-mail.
 - **Mensagem única:** "E-mail, matrícula ou senha incorretos." Ela não diz se a matrícula ou o e-mail existe. Usuário inativo não entra.
@@ -128,7 +130,14 @@ saldo(X) = (vezes em que X foi coberto por outro)
 - Saldo positivo: X deve trocas.
 - Saldo negativo: X tem trocas a receber.
 - Quando X cobre a vez de quem o cobriu antes, as duas pontas se anulam.
-- Conta o histórico inteiro, não só a rodada. A tela mostra só "devendo N" (N > 0); crédito não aparece.
+- Conta o histórico inteiro, não só a rodada.
+
+**Quem deve a quem (o que a tela mostra).** A tela não mostra o número solto, e sim a dívida par a par: "deve 1 a Ana", "deve 2 a Ana", "deve 1 a Ana e 1 a Diego" (vários credores, na ordem da fila; quem está vendo a tela aparece como "você"). Só aparece a marca em quem deve; crédito ("tem a receber") não aparece. O cálculo (`dividas_por_pessoa()`, uma consulta só):
+
+1. Para cada par, líquido(A, B) = vezes que A foi coberto por B − vezes que B foi coberto por A. Se positivo, "A deve n a B".
+2. Simplificação: se M deve a X e D deve a M, M é só intermediário; tira-se o menor dos dois valores das duas dívidas e soma-se à de D com X (em ordem crescente de id, para o resultado ser sempre o mesmo). Ex.: Carla deve 2 a Ana e Diego deve 1 a Carla vira Carla deve 1 a Ana e Diego deve 1 a Ana.
+
+No fim, ninguém é devedor e credor ao mesmo tempo, e a soma das dívidas de cada pessoa é igual ao saldo dela (`saldos_devendo()`, que continua sendo a referência).
 
 Vantagem: se um registro for corrigido, o saldo se acerta sozinho. Não existe número digitado à mão para ficar errado.
 

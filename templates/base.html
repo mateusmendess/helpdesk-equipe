@@ -33,5 +33,45 @@
     </div>
   {% endif %}
   {% block content %}{% endblock %}
+  {# Clique unico: depois do primeiro envio de um formulario POST, o botao fica desativado e um segundo envio e cancelado (evita "pagina desatualizada" por clique duplo). Sem JS o formulario funciona igual. #}
+  <script>
+    (function () {
+      document.addEventListener("submit", function (evento) {
+        var form = evento.target;
+        if (!form.method || form.method.toLowerCase() !== "post") return;
+        if (form.hasAttribute("data-enviado")) {
+          evento.preventDefault();
+          return;
+        }
+        form.setAttribute("data-enviado", "");
+        // Depois do envio (setTimeout 0) para o navegador ainda mandar os dados;
+        // se algum outro codigo cancelou o envio, nada e desativado.
+        setTimeout(function () {
+          if (evento.defaultPrevented) {
+            form.removeAttribute("data-enviado");
+            return;
+          }
+          form.querySelectorAll("button, input[type=submit]").forEach(function (botao) {
+            if (botao.type === "button" || botao.type === "reset") return;
+            botao.disabled = true;
+            botao.style.opacity = "0.6";
+            botao.style.cursor = "not-allowed";
+          });
+        }, 0);
+      });
+      // Ao retornar pelo botao do navegador (pagina vem do cache), libera os formularios.
+      window.addEventListener("pageshow", function (evento) {
+        if (!evento.persisted) return;
+        document.querySelectorAll("form[data-enviado]").forEach(function (form) {
+          form.removeAttribute("data-enviado");
+          form.querySelectorAll("button, input[type=submit]").forEach(function (botao) {
+            botao.disabled = false;
+            botao.style.opacity = "";
+            botao.style.cursor = "";
+          });
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
