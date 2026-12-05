@@ -283,12 +283,22 @@ def test_mensagens_da_ausencia_no_feminino(client, admin_usuario, equipe):
 
     adicionada = client.post(
         reverse("admin:fila_ausencia_add"),
-        {"usuario": equipe[0].pk, "inicio": data_br(hoje), "_addanother": "1"},
+        {
+            "usuario": equipe[0].pk,
+            "inicio": data_br(hoje),
+            "vale_para": "ambos",
+            "_addanother": "1",
+        },
     )
     ausencia = Ausencia.objects.get()
     alterada = client.post(
         reverse("admin:fila_ausencia_change", args=[ausencia.pk]),
-        {"usuario": equipe[0].pk, "inicio": data_br(hoje), "fim": data_br(hoje)},
+        {
+            "usuario": equipe[0].pk,
+            "inicio": data_br(hoje),
+            "fim": data_br(hoje),
+            "vale_para": "ambos",
+        },
     )
     ausencia.refresh_from_db()
     excluida = client.post(

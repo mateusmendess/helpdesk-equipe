@@ -17,7 +17,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 
-from fila.models import Ausencia
+from fila.models import VALE_NA_ESCALA, Ausencia
 
 from . import datas
 from .models import (
@@ -203,12 +203,13 @@ def _terminados(primeiro):
 
 def _projetar_do_banco(fila, cursor, sabados):
     """projetar() com as ausencias e os cadastros do periodo (uma consulta
-    para cada, qualquer que seja a quantidade de sabados)."""
+    para cada, qualquer que seja a quantidade de sabados). Ausencia "Só galão"
+    nao conta na escala."""
     if not sabados:
         return []
     primeiro, ultimo = sabados[0], sabados[-1]
     ausencias = (
-        Ausencia.objects.filter(inicio__lte=ultimo)
+        Ausencia.objects.filter(inicio__lte=ultimo, vale_para__in=VALE_NA_ESCALA)
         .filter(Q(fim__isnull=True) | Q(fim__gte=primeiro))
         .values_list("usuario_id", "inicio", "fim")
     )

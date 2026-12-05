@@ -39,7 +39,7 @@ A tela inicial do /admin/ tem três blocos, nesta ordem: **Galão de água** (Tr
 - **Conferência da rodada:** além de quando uma troca é salva, a rodada também é conferida sempre que alguém consulta a rodada atual (ex.: ao abrir a tela inicial); se todos os presentes já trocaram, ela fecha ali e a próxima abre.
 - **Sempre para a frente** (PR #25): a vez só anda para a frente na rodada. Cada pessoa da fila está num destes estados: *já trocou*; *ausente* (tem ausência cadastrada para hoje); *pulado* (presente, ainda sem troca, mas com `ordem` menor que a do último que trocou na rodada); *vez agora*; *aguardando*. Quem fica **pulado** não volta nesta rodada: "volta na próxima rodada", no lugar de sempre (`ordem`), sem prioridade e **sem dívida**. O estado "pulado" não é gravado: é recalculado a cada consulta, pelas trocas da rodada e pelas ausências de hoje.
 - **Ausência:** quem está ausente não precisa ter trocado para a rodada fechar, e ninguém fica devendo por isso. O sistema só olha quem trocou e quem está ausente **hoje**; a data de volta nunca decide a vez. Se a data de volta é desconhecida (ausência em aberto, sem fim), a pessoa fica como "ausente" até o admin preencher o fim; quando há fim, a tela mostra "ausente até DD/MM".
-- **Período da ausência:** cadastrado só pelo admin, com início e fim opcional (vazio = em aberto). Vale do início ao fim, inclusive, na data local; a pessoa volta no dia seguinte ao fim. A mesma pessoa não pode ter dois períodos que se sobreponham, e o fim não pode ser antes do início.
+- **Período da ausência:** cadastrado só pelo admin, com início e fim opcional (vazio = em aberto). Vale do início ao fim, inclusive, na data local; a pessoa volta no dia seguinte ao fim. Cada ausência diz onde vale (**Vale para**): *Galão e escala* (o padrão), *Só galão* (a pessoa sai do galão e continua escalada aos sábados) ou *Só escala* (sai da escala e continua na fila do galão). O galão só considera as ausências *Galão e escala* e *Só galão*. A mesma pessoa não pode ter dois períodos que se sobreponham, exceto um *Só galão* com um *Só escala*; e o fim não pode ser antes do início.
 - **De quem é a vez:** a primeira pessoa presente, sem troca nesta rodada, que vem depois do último que trocou (ou a primeira da fila, se ninguém trocou ainda).
 - **Cobertura:** se A troca no lugar de B, o histórico registra "A no lugar de B", a vez de B conta como cumprida e B passa a dever 1 troca.
 - **Dívida ("devendo"):** não é digitada; é calculada a partir do histórico (ver seção 4).
@@ -54,7 +54,7 @@ A tela inicial do /admin/ tem três blocos, nesta ordem: **Galão de água** (Tr
 - **Rodízio por posição:** a fila da escala é formada pelas pessoas ativas que têm `ordem_escala` (posição própria, separada da `ordem` do galão, vinda da planilha), da menor para a maior. A escala só anda para a frente: o sistema guarda a posição da última pessoa vista (escalada ou pulada), não um índice da lista, então a fila pode ganhar ou perder gente sem quebrar.
 - **Início:** o admin liga a escala numa configuração única: o primeiro sábado da escala no sistema e a primeira pessoa da fila. Sem configuração, a página da escala avisa que ainda não foi ligada e que, por enquanto, vale a planilha.
 - **Vagas:** cada sábado tem 1 pessoa (turno da manhã, das 8h às 12h). O admin pode cadastrar um sábado com 2 pessoas (manhã e tarde, das 13h às 17h).
-- **Ausentes:** quem está ausente naquele sábado (as mesmas ausências do galão) é pulado: a posição anda e ninguém fica devendo. Se todos estiverem ausentes, ninguém é escalado.
+- **Ausentes:** quem está ausente naquele sábado (só as ausências *Galão e escala* e *Só escala*; as *Só galão* não contam aqui) é pulado: a posição anda e ninguém fica devendo. Se todos estiverem ausentes, ninguém é escalado.
 - **Sábado sem escala** (feriado, imprevisto ou outro): cadastrado pelo admin. Com "passar para o próximo" marcado, quem estava na vez vai para o sábado seguinte (nada se gasta); desmarcado, a vez é gasta (ausentes são pulados) e ninguém trabalha. A mesma data não pode ser "sem escala" e "com 2 pessoas" ao mesmo tempo.
 - **O sábado termina às 17h** (fuso America/Sao_Paulo). Só dá para cadastrar sábado que ainda não terminou.
 - **Sábados passados são congelados:** ao abrir a escala (ou pelo comando `python manage.py congelar_escala`), cada sábado que terminou é gravado, com quem foi escalado e quem foi pulado, e nunca mais muda, mesmo que as ausências ou a fila mudem depois. Depois do primeiro sábado congelado, o início e o primeiro da fila ficam travados. Quem aparece em sábado gravado (escalado ou pulado) ou em troca de sábado **não pode ser apagado**: desative em vez de apagar.
@@ -102,7 +102,8 @@ A tela inicial do /admin/ tem três blocos, nesta ordem: **Galão de água** (Tr
 
 ### Ausencia
 - `usuario`, `inicio`, `fim` (vazio = em aberto)
-- O banco recusa fim antes do início; a sobreposição da mesma pessoa é recusada na validação
+- `vale_para`: `ambos` (Galão e escala, padrão), `galao` (Só galão) ou `escala` (Só escala)
+- O banco recusa fim antes do início; a sobreposição da mesma pessoa é recusada na validação, exceto entre uma *Só galão* e uma *Só escala*
 
 ### Escala de sábado (app `escala`)
 - `ConfiguracaoEscala`: linha única, que não se apaga; `inicio` (um sábado) e `primeiro` (primeira pessoa da fila). Trava depois do primeiro sábado congelado

@@ -118,8 +118,24 @@ class Troca(models.Model):
 FIM_ANTES_DO_INICIO = "O fim não pode ser antes do início."
 
 
+class ValePara(models.TextChoices):
+    """Onde a ausencia tira a pessoa: galao, escala de sabado ou os dois."""
+
+    AMBOS = "ambos", "Galão e escala"
+    GALAO = "galao", "Só galão"
+    ESCALA = "escala", "Só escala"
+
+
+# Quais ausencias cada modulo enxerga.
+VALE_NO_GALAO = (ValePara.AMBOS, ValePara.GALAO)
+VALE_NA_ESCALA = (ValePara.AMBOS, ValePara.ESCALA)
+# "Só galão" e "Só escala" sao as unicas que podem se sobrepor.
+COMPATIVEL = {ValePara.GALAO: ValePara.ESCALA, ValePara.ESCALA: ValePara.GALAO}
+
+
 class Ausencia(models.Model):
-    """Periodo (inclusivo) em que a pessoa sai da fila; fim vazio = em aberto."""
+    """Periodo (inclusivo) em que a pessoa sai do galao, da escala ou dos dois;
+    fim vazio = em aberto."""
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -135,6 +151,16 @@ class Ausencia(models.Model):
         help_text=(
             "Deixe em branco se não souber quando a pessoa volta. "
             "O fim não pode ser antes do início."
+        ),
+    )
+    vale_para = models.CharField(
+        "Vale para",
+        max_length=10,
+        choices=ValePara.choices,
+        default=ValePara.AMBOS,
+        help_text=(
+            'Onde a pessoa fica de fora. Em "Só galão" ela continua sendo '
+            'escalada aos sábados; em "Só escala" continua na fila do galão.'
         ),
     )
 
@@ -170,17 +196,20 @@ class Ausencia(models.Model):
         outras = outras.filter(Q(fim__isnull=True) | Q(fim__gte=self.inicio))
         if self.fim:
             outras = outras.filter(inicio__lte=self.fim)
+        if self.vale_para in COMPATIVEL:
+            outras = outras.exclude(vale_para=COMPATIVEL[self.vale_para])
         existente = outras.order_by("inicio").first()
         if existente is None:
             return
+        tipo = existente.get_vale_para_display().lower()
         if existente.fim is None:
             raise ValidationError(
                 "Esta pessoa já tem uma ausência neste período "
-                f"({existente.inicio:%d/%m} em diante, em aberto). Preencha o fim "
-                "da ausência anterior antes de cadastrar outra."
+                f"({existente.inicio:%d/%m} em diante, em aberto, {tipo}). Preencha "
+                "o fim da ausência anterior antes de cadastrar outra."
             )
         raise ValidationError(
             "Esta pessoa já tem uma ausência neste período "
-            f"({existente.inicio:%d/%m} a {existente.fim:%d/%m}). Ajuste a "
+            f"({existente.inicio:%d/%m} a {existente.fim:%d/%m}, {tipo}). Ajuste a "
             "ausência existente em vez de criar outra."
         )

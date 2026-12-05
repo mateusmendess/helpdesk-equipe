@@ -69,12 +69,12 @@ def test_fim_vazio_e_fim_igual_ao_inicio_sao_aceitos(equipe):
 # 2. Sobreposicao
 
 COM_FIM = (
-    "Esta pessoa já tem uma ausência neste período (10/11 a 20/11). "
+    "Esta pessoa já tem uma ausência neste período (10/11 a 20/11, galão e escala). "
     "Ajuste a ausência existente em vez de criar outra."
 )
 EM_ABERTO = (
-    "Esta pessoa já tem uma ausência neste período (10/11 em diante, em aberto). "
-    "Preencha o fim da ausência anterior antes de cadastrar outra."
+    "Esta pessoa já tem uma ausência neste período (10/11 em diante, em aberto, "
+    "galão e escala). Preencha o fim da ausência anterior antes de cadastrar outra."
 )
 
 
@@ -345,7 +345,12 @@ def test_admin_adiciona_altera_e_apaga_com_historico(
 
     resposta = client.post(
         reverse("admin:fila_ausencia_add"),
-        {"usuario": equipe[0].pk, "inicio": data_br(d(9)), "fim": ""},
+        {
+            "usuario": equipe[0].pk,
+            "inicio": data_br(d(9)),
+            "fim": "",
+            "vale_para": "ambos",
+        },
     )
     assert resposta.status_code == 302
     ausencia = Ausencia.objects.get()
@@ -353,7 +358,13 @@ def test_admin_adiciona_altera_e_apaga_com_historico(
 
     url = reverse("admin:fila_ausencia_change", args=[ausencia.pk])
     resposta = client.post(
-        url, {"usuario": equipe[0].pk, "inicio": data_br(d(9)), "fim": data_br(d(12))}
+        url,
+        {
+            "usuario": equipe[0].pk,
+            "inicio": data_br(d(9)),
+            "fim": data_br(d(12)),
+            "vale_para": "ambos",
+        },
     )
     assert resposta.status_code == 302
     ausencia.refresh_from_db()
@@ -382,7 +393,12 @@ def test_admin_mostra_os_erros_de_sobreposicao(
 
     resposta = client.post(
         reverse("admin:fila_ausencia_add"),
-        {"usuario": equipe[0].pk, "inicio": data_br(d(15)), "fim": data_br(d(16))},
+        {
+            "usuario": equipe[0].pk,
+            "inicio": data_br(d(15)),
+            "fim": data_br(d(16)),
+            "vale_para": "ambos",
+        },
     )
 
     assert resposta.status_code == 200

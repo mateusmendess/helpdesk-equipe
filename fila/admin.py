@@ -183,17 +183,19 @@ class TrocaAdmin(MensagensNoFeminino, admin.ModelAdmin):
 
 @admin.register(Ausencia)
 class AusenciaAdmin(MensagensNoFeminino, admin.ModelAdmin):
-    list_display = ("nome_da_pessoa", "inicio", "fim", "situacao")
-    list_filter = ("usuario",)
+    list_display = ("nome_da_pessoa", "inicio", "fim", "vale_para", "situacao")
+    list_filter = ("usuario", "vale_para")
     list_select_related = ("usuario",)
-    fields = ("usuario", "inicio", "fim")
+    fields = ("usuario", "inicio", "fim", "vale_para")
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
         if "usuario" in form.base_fields:
-            # Quem esta na fila e, ao editar, a pessoa da ausencia (mesmo se
-            # desativada ou tirada da fila depois).
-            na_fila = Q(is_active=True, ordem__isnull=False)
+            # Quem esta na fila do galao ou na escala e, ao editar, a pessoa
+            # da ausencia (mesmo se desativada ou tirada da fila depois).
+            na_fila = Q(is_active=True) & (
+                Q(ordem__isnull=False) | Q(ordem_escala__isnull=False)
+            )
             if obj is not None:
                 na_fila |= Q(pk=obj.usuario_id)
             campo = form.base_fields["usuario"]
