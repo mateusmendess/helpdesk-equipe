@@ -197,8 +197,9 @@ def test_consultas_constantes_com_1_e_30_trocas(client, admin_usuario, pessoas):
     trocas_na_rodada(2, pessoas[:29], BASE + datetime.timedelta(days=1), admin_usuario)
     com_30 = consultas(client, admin_usuario)
 
-    # sessao, usuario, contagem da paginacao, pagina e totais por rodada.
-    assert com_1 == com_30 == 5
+    # sessao, usuario, contagem da paginacao, pagina e totais por rodada
+    # + 3 da gravacao da sessao a cada requisicao (pedido 58).
+    assert com_1 == com_30 == 8
 
 
 # B1: senha alterada

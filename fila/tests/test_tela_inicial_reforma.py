@@ -324,4 +324,5 @@ def test_consultas_nao_crescem_com_o_progresso(client, equipe, registrar):
     with CaptureQueriesContext(connection) as com_trocas:
         client.get(reverse("home"))
 
-    assert len(sem_trocas) == len(com_trocas) <= 14
+    # 14 de antes - 1 (dividas em 1 consulta) + 3 (sessao gravada a cada uso).
+    assert len(sem_trocas) == len(com_trocas) <= 16

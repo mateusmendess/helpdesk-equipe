@@ -48,12 +48,12 @@
     <section data-cartao="fila" class="mt-6 rounded-[14px] border border-borda bg-white p-4 text-texto md:col-start-2 md:row-span-2 md:row-start-2 md:mt-0" aria-labelledby="titulo-fila">
       <h2 id="titulo-fila" class="text-[15px] font-bold">Fila</h2>
       <ol class="mt-2">
-        {% for posicao, devendo, ausente_ate in linhas %}
+        {% for posicao, divida, ausente_ate in linhas %}
           <li data-estado="{{ posicao.estado }}" class="flex min-h-12 items-center gap-3 border-b border-borda px-1 py-2.5 last:border-b-0{% if posicao.estado == 'vez' %} font-bold{% endif %}"{% if posicao.estado == 'vez' %} aria-current="true"{% endif %}>
             <span class="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-sm font-bold {% if posicao.estado == 'trocou' %}border-2 border-ok bg-ok text-white{% elif posicao.estado == 'vez' %}border-4 border-tinta bg-white text-tinta{% elif posicao.estado == 'ausente' %}border-2 border-dashed border-ausente text-ausente{% else %}border-2 border-[#7f8f97] bg-white text-texto-suave{% endif %}">{{ posicao.usuario.ordem }}</span>
             <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5{% if posicao.estado == 'ausente' %} text-ausente{% endif %}">
               <span class="max-w-full truncate" title="{{ posicao.usuario.first_name|default:posicao.usuario.email }}">{{ posicao.usuario.first_name|default:posicao.usuario.email }}{% if posicao.usuario.pk == user.pk %} (você){% endif %}</span>
-              {% if devendo > 0 %}<span class="shrink-0 rounded-md border border-[#e3b878] bg-aviso-fundo px-1.5 text-xs font-bold text-aviso">devendo {{ devendo }}</span>{% endif %}
+              {% if divida %}<span class="rounded-md border border-[#e3b878] bg-aviso-fundo px-1.5 text-xs font-bold text-aviso wrap-anywhere">{{ divida }}</span>{% endif %}
             </span>
             <span class="shrink-0 text-right text-[13px] {% if posicao.estado == 'trocou' %}font-semibold text-ok{% elif posicao.estado == 'vez' %}font-bold text-tinta{% elif posicao.estado == 'ausente' %}text-ausente{% else %}text-texto-suave{% endif %}">
               {% if posicao.estado == 'trocou' %}✓ já trocou{% elif posicao.estado == 'vez' %}vez agora{% elif posicao.estado == 'ausente' %}ausente{% if ausente_ate %} até {{ ausente_ate|date:"d/m" }}{% endif %}{% elif posicao.estado == 'pulado' %}volta na próxima rodada{% else %}aguardando{% endif %}

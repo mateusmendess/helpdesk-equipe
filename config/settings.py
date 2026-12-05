@@ -43,6 +43,14 @@ if HTTPS_SEGURO:
     SECURE_HSTS_SECONDS = 3600
 
 
+# Sessao: 14 dias, contados a partir do ultimo uso. Gravar a sessao a cada
+# requisicao empurra a expiracao para a frente; sem isso o login cairia 14 dias
+# depois de entrar, mesmo com a pessoa usando o site todo dia. Requisicao
+# anonima nao cria sessao (so grava quando a sessao tem algo).
+SESSION_COOKIE_AGE = 1209600  # 14 dias, em segundos
+SESSION_SAVE_EVERY_REQUEST = True
+
+
 # Aplicacoes
 
 INSTALLED_APPS = [

@@ -65,7 +65,7 @@ def test_estados_aparecem_em_texto_depois_de_trocas(
 
     assert linhas[0] == "1 Pessoa 1 ✓ já trocou"
     # A Pessoa 2 foi coberta pela 7: ja trocou e passa a dever 1.
-    assert linhas[1] == "2 Pessoa 2 devendo 1 ✓ já trocou"
+    assert linhas[1] == "2 Pessoa 2 deve 1 a Pessoa 7 ✓ já trocou"
     assert linhas[2] == "3 Pessoa 3 vez agora"
     assert linhas[6] == "7 Pessoa 7 aguardando"
 
@@ -174,8 +174,9 @@ def test_consultas_nao_crescem_com_o_tamanho_da_fila(
 
     assert com_2 == com_7
     # 2 do login + 6 da fila (com a conferencia da rodada) + 2 savepoints
-    # + 2 do saldo "devendo" + 1 da ultima troca + 1 das ausencias de hoje.
-    assert com_7 <= 14
+    # + 1 das dividas + 1 da ultima troca + 1 das ausencias de hoje
+    # + 3 da gravacao da sessao a cada requisicao (pedido 58).
+    assert com_7 <= 16
 
 
 def test_subtitulo_e_so_help_desk(client, membro):

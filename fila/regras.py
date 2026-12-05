@@ -200,6 +200,62 @@ def saldos_devendo():
     return {usuario_id: n for usuario_id, n in saldo.items() if n > 0}
 
 
+def dividas_por_pessoa():
+    """{devedor_id: [(credor_id, n), ...]}: quanto cada pessoa deve a quem
+    (so n > 0), pelo historico inteiro.
+
+    1) Par a par: liquido(a, b) = vezes que a foi coberta por b MENOS vezes que
+       b foi coberta por a. Se positivo, "a deve n a b".
+    2) Simplifica: se m deve a x e d deve a m, m e so um intermediario; tira o
+       menor dos dois valores de ambas as dividas e passa para "d deve a x".
+       Ao fim ninguem e devedor e credor ao mesmo tempo, e a soma das dividas
+       de cada devedor e igual a saldos_devendo() dele.
+    Uma consulta agregada, qualquer que seja o tamanho da equipe.
+    """
+    bruto = Counter()
+    coberturas = Troca.objects.exclude(executor=F("titular")).order_by()
+    for linha in coberturas.values("titular", "executor").annotate(n=Count("id")):
+        bruto[(linha["titular"], linha["executor"])] += linha["n"]
+    deve = {}  # deve[a][b] = n  ("a deve n a b")
+
+    def somar(a, b, n):
+        # Soma n a "a deve a b" e liquida com a divida oposta, se houver.
+        oposto = deve.get(b, {}).get(a, 0)
+        if oposto:
+            quitado = min(n, oposto)
+            n -= quitado
+            _tirar(deve, b, a, quitado)
+        if n:
+            deve.setdefault(a, {})[b] = deve.get(a, {}).get(b, 0) + n
+
+    for (a, b), n in sorted(bruto.items()):
+        somar(a, b, n)
+    while True:
+        # Menor intermediario m (em ordem de id) que deve a alguem e a quem
+        # alguem deve; ordem fixa para o resultado ser sempre o mesmo.
+        for m in sorted(deve):
+            devedores_de_m = sorted(d for d in deve if m in deve[d])
+            if devedores_de_m:
+                x, d = min(deve[m]), devedores_de_m[0]
+                t = min(deve[m][x], deve[d][m])
+                _tirar(deve, m, x, t)
+                _tirar(deve, d, m, t)
+                somar(d, x, t)
+                break
+        else:
+            break
+    return {a: sorted(credores.items()) for a, credores in sorted(deve.items())}
+
+
+def _tirar(deve, a, b, n):
+    """Tira n de "a deve a b" e apaga a entrada quando zera."""
+    deve[a][b] -= n
+    if not deve[a][b]:
+        del deve[a][b]
+        if not deve[a]:
+            del deve[a]
+
+
 SO_DA_FILA = "Só quem está na fila do galão pode ser quem trocou."
 
 

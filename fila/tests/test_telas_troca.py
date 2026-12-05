@@ -75,14 +75,14 @@ def test_botao_some_com_a_fila_vazia(client, admin_usuario):
     assert BOTAO not in conteudo
 
 
-def test_devendo_aparece_so_quando_maior_que_zero(client, equipe, registrar):
-    registrar(equipe[0], executor=equipe[1])  # Pessoa 1 deve 1; Pessoa 2 credito
+def test_divida_aparece_so_em_quem_deve(client, equipe, registrar):
+    registrar(equipe[0], executor=equipe[1])  # Pessoa 1 deve 1 a Pessoa 2
 
     linhas = itens_de_lista(tela(client, equipe[0]))
 
-    assert linhas[0] == "1 Pessoa 1 (você) devendo 1 ✓ já trocou"
-    assert "devendo" not in linhas[1]
-    assert sum("devendo" in linha for linha in linhas) == 1
+    assert linhas[0] == "1 Pessoa 1 (você) deve 1 a Pessoa 2 ✓ já trocou"
+    assert "deve" not in linhas[1]
+    assert sum("deve " in linha for linha in linhas) == 1
 
 
 def test_sem_trocas_nao_ha_linha_de_ultima_troca(client, equipe):

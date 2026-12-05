@@ -33,7 +33,7 @@ TESTES (politica para economizar tempo sem deixar buraco)
 - Sempre informe a contagem de testes (anteriores + novos) e explique a conta.
 
 VERIFICACAO LOCAL
-- So do que o PR muda, sem refazer telas intocadas. Suba o app local com banco temporario. Para telas, use o Chrome (se a extensao nao estiver conectada, use Chrome headless local sem instalar dependencia) e meça contraste/comportamento com valores reais, nao a olho.
+- So do que o PR muda, sem refazer telas intocadas. Suba o app local com banco temporario. Para telas, siga a secao NAVEGADOR DE VERIFICACAO deste arquivo e meça contraste/comportamento com valores reais, nao a olho.
 - Pare servidores e apague arquivos e perfis temporarios que voce criou.
 
 NAVEGADOR DE VERIFICACAO

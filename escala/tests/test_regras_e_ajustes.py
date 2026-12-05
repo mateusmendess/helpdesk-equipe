@@ -148,17 +148,19 @@ def com_gravados(equipe, hoje):
     return equipe
 
 
-def test_admin_ve_os_gravados_antes_dos_abertos(client, com_gravados, admin_usuario):
+def test_admin_ve_os_gravados_no_fim_dos_abertos(client, com_gravados, admin_usuario):
+    # Pedido 58: os gravados (sabados que ja passaram) ficam no grupo
+    # "Já passaram", depois dos abertos.
     client.force_login(admin_usuario)
 
     html = client.get(reverse("escala_trocar")).content.decode()
 
     meus = opcoes(html, "meu")
-    assert meus[:4] == [
+    assert meus[0] == f"{s(3):%d/%m} · manhã · Pessoa 4"
+    assert meus[-3:] == [
         f"{s(0):%d/%m} · manhã · Pessoa 1",
         f"{s(1):%d/%m} · manhã · Pessoa 2",
         f"{s(2):%d/%m} · manhã · Pessoa 3",
-        f"{s(3):%d/%m} · manhã · Pessoa 4",
     ]
     assert len(meus) == 3 + 12 and opcoes(html, "outro") == meus
 
@@ -170,7 +172,7 @@ def test_admin_ve_no_maximo_8_gravados(client, equipe, hoje, admin_usuario):
 
     meus = opcoes(client.get(reverse("escala_trocar")).content.decode(), "meu")
 
-    assert meus[0].startswith(f"{s(2):%d/%m} ")
+    assert meus[-8].startswith(f"{s(2):%d/%m} ")  # os 8 gravados vao no fim
     assert len(meus) == 8 + 12
 
 

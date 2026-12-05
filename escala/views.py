@@ -140,7 +140,8 @@ def proximos(request):
 def _opcoes(usuario, admin):
     """(meus, outros): turnos com dono dos proximos sabados (e, para o admin,
     dos ultimos gravados antes deles). Membro: so data depois de hoje, os
-    dele em "meus" e os dos outros em "outros"."""
+    dele em "meus" e os dos outros em "outros". Admin: tudo, com os que ja
+    passaram num grupo "Já passaram" no fim."""
     try:
         itens = aplicar(calendario(PARA_TROCAR))
         if admin:
@@ -157,10 +158,15 @@ def _opcoes(usuario, admin):
             if dono is None:
                 continue
             if admin:
-                # Os dois campos veem tudo; o dono e so para agrupar.
-                par = (opcao(item, turno), dono.pk == usuario.pk)
-                meus.append(par)
-                outros.append(par)
+                # Os dois campos veem tudo; o dono e so para agrupar. Sabado
+                # que ja passou (mesmo criterio do membro) vai para o fim.
+                trio = (
+                    opcao(item, turno),
+                    dono.pk == usuario.pk,
+                    item.dia.data <= hoje,
+                )
+                meus.append(trio)
+                outros.append(trio)
             elif dono.pk == usuario.pk:
                 meus.append(opcao(item, turno))
             else:
@@ -171,13 +177,21 @@ def _opcoes(usuario, admin):
     return meus, outros
 
 
-def _agrupar(pares, primeiro, segundo):
-    """Choices agrupadas (optgroup) para o admin: "Meus sábados" = turnos dele.
-    Grupo vazio nao entra; a ordem por data dentro do grupo e a de antes."""
-    dele = [o for o, meu in pares if meu]
-    dos_outros = [o for o, meu in pares if not meu]
-    grupos = {"Meus sábados": dele, "Outras pessoas": dos_outros}
-    return [(nome, grupos[nome]) for nome in (primeiro, segundo) if grupos[nome]]
+def _agrupar(trios, primeiro, segundo):
+    """Choices agrupadas (optgroup) para o admin: "Meus sábados" = turnos dele
+    e, no fim, "Já passaram" (sabados com data de hoje para tras, de qualquer
+    pessoa). Grupo vazio nao entra; dentro do grupo, a ordem por data."""
+    proximos = [(o, meu) for o, meu, passou in trios if not passou]
+    grupos = {
+        "Meus sábados": [o for o, meu in proximos if meu],
+        "Outras pessoas": [o for o, meu in proximos if not meu],
+        "Já passaram": [o for o, _, passou in trios if passou],
+    }
+    return [
+        (nome, grupos[nome])
+        for nome in (primeiro, segundo, "Já passaram")
+        if grupos[nome]
+    ]
 
 
 @login_required

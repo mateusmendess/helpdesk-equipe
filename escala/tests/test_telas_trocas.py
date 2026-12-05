@@ -412,3 +412,86 @@ def test_rotulos_do_admin_e_do_membro(client, equipe):
     assert ">Meu sábado</label>" in html_membro
     assert ">Sábado que vou assumir</label>" in html_membro
     assert "Primeiro sábado" not in html_membro
+
+
+# --- Pedido 58: sabados que ja passaram, no fim, para o admin ---
+
+PASSARAM = "Já passaram"
+
+
+def grupo(html, campo, nome):
+    """Rotulos das opcoes de um optgroup do campo."""
+    select = re.search(rf'<select name="{campo}".*?</select>', html, flags=re.S)
+    bloco = re.search(
+        rf'<optgroup label="{nome}">(.*?)</optgroup>', select.group(0), flags=re.S
+    )
+    return re.findall(r"<option[^>]*>(.*?)</option>", bloco.group(1)) if bloco else []
+
+
+def test_admin_ve_ja_passaram_no_fim_de_cada_campo(client, equipe, hoje):
+    admin = admin_da_escala(equipe)
+    hoje(s(1), time(18))  # o sabado s(0) e s(1) ja passaram
+
+    html = html_de(client, admin, "escala_trocar")
+
+    esperado = ["Meus sábados", "Outras pessoas", PASSARAM]
+    assert grupos(html, "meu") == esperado
+    assert grupos(html, "outro") == ["Outras pessoas", "Meus sábados", PASSARAM]
+    passados = grupo(html, "meu", PASSARAM)
+    assert passados == grupo(html, "outro", PASSARAM)
+    datas = [p.split(" · ")[0] for p in passados]
+    assert datas == sorted(datas, key=lambda d: (d[3:], d[:2]))
+    assert set(datas) == {f"{s(0):%d/%m}", f"{s(1):%d/%m}"}
+    # Mesmo rotulo de sempre: "DD/MM · turno · Nome".
+    assert all(re.fullmatch(r"\d\d/\d\d · \w+ · .+", p) for p in passados)
+    # Os que ainda nao passaram nao entram no grupo.
+    assert not any(f"{s(2):%d/%m}" in p for p in passados)
+
+
+def test_ja_passaram_guarda_a_ordem_por_data(client, equipe, hoje):
+    admin = admin_da_escala(equipe)
+    hoje(s(2), time(18))
+
+    html = html_de(client, admin, "escala_trocar")
+
+    datas = [p.split(" · ")[0] for p in grupo(html, "meu", PASSARAM)]
+    assert datas == sorted(datas, key=lambda d: (d[3:], d[:2]))  # DD/MM -> MM, DD
+    assert len(datas) == 3
+
+
+def test_sem_sabado_passado_nao_ha_grupo(client, equipe):
+    admin = admin_da_escala(equipe)
+
+    html = html_de(client, admin, "escala_trocar")
+
+    assert PASSARAM not in html
+
+
+def test_membro_nao_ve_ja_passaram(client, equipe, hoje):
+    hoje(s(1), time(18))
+
+    html = html_de(client, equipe[1], "escala_trocar")
+
+    assert "<optgroup" not in html
+    assert PASSARAM not in html
+    assert not any(
+        f"{s(0):%d/%m}" in o for o in opcoes(html, "meu") + opcoes(html, "outro")
+    )
+
+
+def test_admin_ainda_troca_um_sabado_que_ja_passou(client, equipe, hoje):
+    admin, p3 = admin_da_escala(equipe), equipe[2]
+    hoje(s(2), time(8))  # s(0) passou; s(2) e hoje
+    client.force_login(admin)
+
+    resposta = client.post(
+        reverse("escala_trocar"),
+        {
+            "meu": f"{s(0).isoformat()}|manha|{admin.pk}",
+            "outro": f"{s(2).isoformat()}|manha|{p3.pk}",
+            "tipo": "combinada",
+        },
+    )
+
+    assert resposta.status_code == 302
+    assert TrocaSabado.objects.count() == 1
