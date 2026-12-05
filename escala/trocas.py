@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 
-from fila.models import Ausencia
+from fila.models import VALE_NA_ESCALA, Ausencia
 from fila.regras import nome_de_exibicao
 
 from . import datas
@@ -124,7 +124,9 @@ def sabados_em(datas_pedidas):
 
 def _ausente(usuario, data):
     return (
-        Ausencia.objects.filter(usuario=usuario, inicio__lte=data)
+        Ausencia.objects.filter(
+            usuario=usuario, inicio__lte=data, vale_para__in=VALE_NA_ESCALA
+        )
         .filter(Q(fim__isnull=True) | Q(fim__gte=data))
         .exists()
     )

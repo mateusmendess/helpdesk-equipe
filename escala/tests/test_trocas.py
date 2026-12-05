@@ -24,7 +24,7 @@ from escala.trocas import (
     registrar_troca,
     sabados_em,
 )
-from fila.models import Ausencia
+from fila.models import Ausencia, ValePara
 
 from .conftest import SABADO
 
@@ -205,6 +205,34 @@ def test_ninguem_assume_data_em_que_esta_ausente(equipe):
     assert erro_de(**troca(p1, s(0), p3, s(2), por=p1)) == (
         "Pessoa 3 está ausente em 05/12."
     )
+
+
+def test_ausencia_so_galao_nao_impede_assumir_sabado(equipe):
+    p1, p3 = equipe[0], equipe[2]
+    Ausencia.objects.create(
+        usuario=p3,
+        inicio=s(0) - timedelta(days=2),
+        fim=s(0),
+        vale_para=ValePara.GALAO,
+    )
+
+    registrar_troca(**troca(p1, s(0), p3, s(2), por=p1))
+
+    assert TrocaSabado.objects.count() == 1
+    assert manhas(3) == [p3, equipe[1], p1]
+
+
+@pytest.mark.parametrize("vale_para", [ValePara.ESCALA, ValePara.AMBOS])
+def test_ausencia_na_escala_impede_assumir_sabado(equipe, vale_para):
+    p1, p3 = equipe[0], equipe[2]
+    Ausencia.objects.create(
+        usuario=p3, inicio=s(0) - timedelta(days=2), fim=s(0), vale_para=vale_para
+    )
+
+    assert erro_de(**troca(p1, s(0), p3, s(2), por=p1)) == (
+        "Pessoa 3 está ausente em 05/12."
+    )
+    assert not TrocaSabado.objects.exists()
 
 
 def test_disputa_pelo_mesmo_turno(equipe):

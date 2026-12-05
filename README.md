@@ -21,7 +21,7 @@ Na planilha, ninguém sabia ao certo de quem era a vez, as trocas feitas por um 
 
 ## O que faz
 
-- **Galão:** fila fixa, vez calculada pelo servidor, registro da troca em um clique, cobertura (quem troca no lugar de outro) com dívida calculada a partir do histórico e ausências (quem está ausente é pulado e volta na próxima rodada).
+- **Galão:** fila fixa, vez calculada pelo servidor, registro da troca em um clique, cobertura (quem troca no lugar de outro) com dívida calculada a partir do histórico e ausências (quem está ausente é pulado e volta na próxima rodada; cada ausência vale para o galão, para a escala ou para os dois).
 - **Escala de sábado:** rodízio por posição, trocas de sábado entre pessoas, sábados com 2 pessoas ou sem escala, e sábados passados congelados (não mudam depois, mesmo que a fila mude).
 - **Login por e-mail ou matrícula**, cadastro só pelo admin e troca de senha obrigatória no primeiro acesso.
 - **Painel de administração** organizado em Galão, Escala e Usuários.
@@ -119,7 +119,7 @@ O histórico completo fica em "Ver histórico" (/trocas/); a marca "devendo N" v
 O admin ainda pode lançar trocas em /admin/ (Galão de água › Trocas do galão).
 No /admin/, o admin corrige o executor e a observação de uma troca; o "devendo" se acerta sozinho.
 Apagar só vale para uma troca da rodada atual, ou da última rodada fechada enquanto a atual estiver vazia (essa rodada é reaberta).
-Ausências: no /admin/ (Galão de água › Ausências), o admin cadastra a pessoa, o início e o fim (fim em branco = sem data de volta).
+Ausências: no /admin/ (Galão de água › Ausências), o admin cadastra a pessoa, o início, o fim (fim em branco = sem data de volta) e onde a ausência vale (Galão e escala, Só galão ou Só escala).
 Quem está ausente hoje é pulado na fila e aparece como "ausente até DD/MM" na tela inicial.
 
 ### Testes e ruff
