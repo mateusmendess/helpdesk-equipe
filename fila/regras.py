@@ -14,7 +14,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Max, Q
 from django.utils import timezone
 
-from .models import Ausencia, Rodada, Troca
+from .models import VALE_NO_GALAO, Ausencia, Rodada, Troca
 
 TROCOU = "trocou"
 VEZ = "vez"
@@ -96,11 +96,12 @@ def ausencias_de_hoje(hoje=None):
     """{usuario: fim ou None} de quem esta ausente hoje (data local). 1 consulta.
 
     O periodo vale do inicio ao fim, inclusive; fim vazio = em aberto.
+    Ausencia "Só escala" nao conta no galao.
     """
     if hoje is None:
         hoje = timezone.localdate()
     ausencias = (
-        Ausencia.objects.filter(inicio__lte=hoje)
+        Ausencia.objects.filter(inicio__lte=hoje, vale_para__in=VALE_NO_GALAO)
         .filter(Q(fim__isnull=True) | Q(fim__gte=hoje))
         .select_related("usuario")
     )
