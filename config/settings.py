@@ -43,11 +43,13 @@ if HTTPS_SEGURO:
     SECURE_HSTS_SECONDS = 3600
 
 
-# Sessao: 14 dias, contados a partir do ultimo uso. Gravar a sessao a cada
-# requisicao empurra a expiracao para a frente; sem isso o login cairia 14 dias
-# depois de entrar, mesmo com a pessoa usando o site todo dia. Requisicao
-# anonima nao cria sessao (so grava quando a sessao tem algo).
-SESSION_COOKIE_AGE = 1209600  # 14 dias, em segundos
+# Sessao: o cookie vale ate fechar o navegador (sem data de validade). No
+# servidor, a sessao vence apos 30 min sem uso; cada requisicao grava a sessao
+# e renova os 30 min, entao quem esta usando nao cai. O celular pode manter o
+# cookie ao reabrir o navegador; o limite de 30 min no servidor cobre esse caso.
+# Requisicao anonima nao cria sessao (so grava quando a sessao tem algo).
+SESSION_COOKIE_AGE = 1800  # 30 min, em segundos
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_SAVE_EVERY_REQUEST = True
 
 

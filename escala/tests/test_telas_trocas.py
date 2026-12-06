@@ -464,7 +464,9 @@ def test_sem_sabado_passado_nao_ha_grupo(client, equipe):
 
     html = html_de(client, admin, "escala_trocar")
 
-    assert PASSARAM not in html
+    # A frase de ajuda do admin cita o grupo (pedido 59); o grupo em si nao existe.
+    assert PASSARAM not in grupos(html, "meu") + grupos(html, "outro")
+    assert f'<optgroup label="{PASSARAM}"' not in html
 
 
 def test_membro_nao_ve_ja_passaram(client, equipe, hoje):
@@ -495,3 +497,28 @@ def test_admin_ainda_troca_um_sabado_que_ja_passou(client, equipe, hoje):
 
     assert resposta.status_code == 302
     assert TrocaSabado.objects.count() == 1
+
+
+# --- Pedido 59: frase de ajuda do admin sem contradizer "Já passaram" ---
+
+FRASE_MEMBRO = "Só vale para sábados que ainda não passaram."
+FRASE_ADMIN = (
+    "Como admin, você também pode registrar a troca de um sábado que já passou "
+    '(grupo "Já passaram").'
+)
+
+
+def test_admin_ve_a_frase_propria_e_nao_a_do_membro(client, equipe):
+    html = texto(html_de(client, admin_da_escala(equipe), "escala_trocar"))
+
+    assert FRASE_ADMIN in html
+    assert FRASE_MEMBRO not in html
+    assert "A fila de cada um não muda. " + FRASE_ADMIN + " Em emergência" in html
+
+
+def test_membro_continua_com_a_frase_de_hoje(client, equipe):
+    html = texto(html_de(client, equipe[1], "escala_trocar"))
+
+    assert FRASE_MEMBRO in html
+    assert FRASE_ADMIN not in html
+    assert "A fila de cada um não muda. " + FRASE_MEMBRO + " Em emergência" in html
