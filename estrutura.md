@@ -64,7 +64,7 @@ A tela inicial do /admin/ tem três blocos, nesta ordem: **Galão de água** (Tr
 
 ### Login e acesso
 
-- **Sessão:** dura 14 dias e é renovada a cada uso (`SESSION_SAVE_EVERY_REQUEST`): quem usa o site toda semana não precisa entrar de novo; 14 dias sem abrir derrubam o login. Visita sem login (página pública, `/saude/`) não cria sessão.
+- **Sessão:** acaba ao fechar o navegador (`SESSION_EXPIRE_AT_BROWSER_CLOSE`) e depois de 30 minutos sem uso (`SESSION_COOKIE_AGE = 1800`); cada requisição renova os 30 minutos (`SESSION_SAVE_EVERY_REQUEST`), então quem está usando não cai. O celular pode manter o cookie ao reabrir o navegador; o limite de 30 minutos no servidor cobre esse caso. Visita sem login (página pública, `/saude/`) não cria sessão.
 - **Clique único:** um script pequeno no fim de `base.html` desativa o botão depois do primeiro envio de qualquer formulário POST e cancela um segundo envio (evita "página desatualizada" por clique duplo). Sem JavaScript o formulário funciona igual.
 - **Entrar:** `/entrar/` tem um campo só, "E-mail ou matrícula", e a senha. Se o texto (sem espaços nas pontas) tem só dígitos, é buscado como matrícula (texto exato: "0123" e "123" são diferentes); senão, como e-mail (sem diferença entre maiúsculas e minúsculas). O `/admin/login/` usa o mesmo campo e a mesma mensagem.
 - **Matrícula:** opcional, só dígitos, guardada como texto, única por pessoa. Quem ainda não tem matrícula entra pelo e-mail.

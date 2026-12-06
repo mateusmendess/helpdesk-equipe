@@ -35,7 +35,7 @@
       {# Preenchida pelo script abaixo quando os dois sabados estao escolhidos. #}
       <p id="frase-da-troca" class="rounded-[10px] border border-[#bfe0ea] bg-agua px-3 py-2.5 text-sm text-tinta wrap-anywhere" aria-live="polite" hidden></p>
 
-      <p class="text-sm text-texto-suave">Combine antes com a outra pessoa e avise a equipe por e-mail (regras 7.1 e 8). A fila de cada um não muda. Só vale para sábados que ainda não passaram. Em emergência ou troca definitiva, fale com um admin (regras 7.2 e 7.4).</p>
+      <p class="text-sm text-texto-suave">Combine antes com a outra pessoa e avise a equipe por e-mail (regras 7.1 e 8). A fila de cada um não muda. {% if admin %}Como admin, você também pode registrar a troca de um sábado que já passou (grupo "Já passaram").{% else %}Só vale para sábados que ainda não passaram.{% endif %} Em emergência ou troca definitiva, fale com um admin (regras 7.2 e 7.4).</p>
 
       <a href="{% url 'escala_regras' %}" class="-ml-1 inline-flex min-h-11 items-center px-1 font-semibold text-tinta underline">Regras da escala</a>
 
